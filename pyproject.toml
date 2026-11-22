@@ -1,0 +1,15 @@
+[project]
+name = "flyjev"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "modal>=1.6.1",
+    "numpy>=2.5.3",
+    "pandas>=3.0.6",
+    "pyarrow>=26.0.0",
+    "safetensors>=0.8.0",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.18.1",
+    "sentence-transformers>=6.1.0",
+    "torch>=2.14.1",
+]
