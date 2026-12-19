@@ -1,0 +1,2 @@
+{"task": "fpb-AllAgree", "arm": "tfidf", "seed": 0, "n_per_class": null, "n_train": 1810, "C": 100.0, "accuracy": 0.8766519823788547, "macro_f1": 0.8365680877395127, "nll": 0.33588944459587705, "brier": 0.18146336648969902, "ece": 0.04369084613009924, "temperature": 1.1612053888071245}
+{"task": "fpb-AllAgree", "arm": "glove-lr", "seed": 0, "n_per_class": null, "n_train": 1810, "C": 0.1, "accuracy": 0.8281938325991189, "macro_f1": 0.7678278242636442, "nll": 0.46618155948961143, "brier": 0.25428854771581144, "ece": 0.05176545816870383, "temperature": 1.4216739944969248}

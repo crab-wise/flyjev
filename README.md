@@ -1,6 +1,6 @@
 # flyjev
 
-A recurrent network wired like the fruit fly brain, trained on decision tasks by changing only the strength of each connection. This file states what was run, the held-out results and what is still open. Work stopped on 15 Oct 2026. `PLAN.md` is the working log.
+A recurrent network wired like the fruit fly brain, trained on decision tasks by changing only the strength of each connection. This file states what was run, the held-out results and what is still open. Work stopped on 15 Oct 2026, and the spectral radius control on addition was finished on 22 Nov 2026. `PLAN.md` is the working log.
 
 ## The question and the short answer
 
@@ -9,7 +9,7 @@ Does a network with the fly's wiring learn these tasks better than the same netw
 - Real wiring scored higher than scrambled wiring on held-out data in all four single-task comparisons. The gap is large on addition and typed decisions. It is about two points on Banking77, where the per-run ranges overlap. On fraud it is about as large as the spread between the two real-wiring seeds.
 - In the one multitask comparison (one model, four tabular jobs) scrambled wiring scored higher on fraud and wine, on one seed each.
 - The fly network trails the stronger ordinary model on every task that has one: an MLP head on typed decisions, gradient-boosted trees on the tabular jobs, bag-of-words logistic regression on Banking77. Against plain logistic regression on the tabular jobs it is ahead on wine, spam and phishing and level on fraud for one seed of two.
-- The control that would separate the wiring from the network's activity level (its spectral radius) stopped at epoch 29 of 50 and has no test numbers.
+- The control that would separate the wiring from the network's activity level (its spectral radius) has been run on addition only. Real wiring scaled down to the scrambles' starting radius scored 0.235 to 0.273, below the scrambles (0.343 to 0.437). So the addition gap is not evidence that the wiring pattern helps. The other tasks have had no such control.
 
 ## Model
 
@@ -53,11 +53,12 @@ Each run keeps the weights with the best validation loss and scores those on the
 
 ## Held-out results
 
-All numbers are on the test split and use the full graph. They come from the result files and run logs on the author's machine, which are not in the repository.
+All numbers are on the test split and use the full graph. They come from the JSON and JSONL files under `results/` and the run logs on the author's machine (checkpoints and run logs are not in the repository).
 
 | Task and metric | Real wiring | Scrambled wiring | Other models |
 |---|---|---|---|
 | Addition, accuracy | 0.922, 0.751, 0.838 (3 seeds), mean 0.837 | 0.343, 0.437, 0.434 (3 rewires), mean 0.405 | 0.043 logistic regression on the input digits. 0.265 untrained real wiring with a trained linear readout |
+| Addition, real wiring scaled down to each scramble's starting spectral radius, accuracy | 0.253, 0.273, 0.235 (3 seeds), mean 0.253 | as above | as above |
 | Typed decisions, accuracy / KL to gold / Brier | 0.738 / 0.134 / 0.074 and 0.736 / 0.132 / 0.072 (2 seeds) | 0.654 / 0.181 / 0.102 (1 rewire) | MLP head on the same embeddings, 3 seeds: 0.759 to 0.769 / 0.116 to 0.121 / 0.064 to 0.066. Prior per question: 0.479 / 0.327 / 0.181. Jev 1.13.0, zero-shot, from the benchmark's leaderboard: 0.727 / 1.442 / 0.148 |
 | Fraud, AUPRC | 0.815, 0.757 (2 seeds) | 0.709 (1 rewire) | 0.814 logistic regression. 0.855 gradient-boosted trees. 0.002 always legit |
 | Banking77 at 10 per class, accuracy | 0.297, 0.286, 0.304 (3 seeds), mean 0.296 | 0.263, 0.273, 0.289 (3 rewires), mean 0.275 | 0.679 TF-IDF + logistic regression. 0.711 mean GloVe + logistic regression. 0.630 GRU |
@@ -89,12 +90,12 @@ Done:
 
 - Degree-preserving rewiring, as described above. Three rewires for addition and Banking77, one for typed decisions, fraud and the four-job model.
 - Scrambled wiring scaled up to the real graph's spectral radius, on the 5-synapse graph only (addition). Two of the three runs drove the training loss to about 0.01, and all three scored 0.011 to 0.020 on test. `PLAN.md` treats this as unusable as a control.
+- Real wiring scaled down to each scramble's starting spectral radius (`modal run modal_app.py::m1_quiet`, addition, full graph, 50 epochs). Test accuracy 0.253, 0.273 and 0.235 (seeds 11, 22, 33, paired with rewires 1, 2, 3), below all three scrambles (0.343, 0.437, 0.434) and far below unscaled real wiring (0.922, 0.751, 0.838). All three runs had their best validation loss at epoch 50, so they were still improving. After training their spectral radius was 1.59 to 1.66. The run was stopped by hand at epoch 29 and resumed from its checkpoints on 22 Nov 2026.
 - The gradient code. `fly/model.py:14-37` computes the sparse backward pass by hand. On a random 200-neuron graph it matches PyTorch's dense autograd to 1e-17 (checked 22 Nov 2026, script not in the repository).
 - The graph build. `build(data, min_syn=1)` run on the raw FlyWire files reproduces the saved graph exactly.
 
 Started and not finished:
 
-- Real wiring scaled down to each scramble's spectral radius (`modal run modal_app.py::m1_quiet`, addition, full graph). Stopped by hand at epoch 29 of 50, so there are no test numbers. At epoch 29 its validation loss was 2.64 to 2.96, against 1.93 to 2.18 for the scrambles and 1.59 to 1.74 for unscaled real wiring at the same epoch. Validation accuracy was 0.13 to 0.20, 0.15 to 0.24 and 0.33 to 0.51.
 - Banking77 on the full training set. Stopped at epoch 22 of 30, no test numbers. Validation accuracy at epoch 22: real 0.78, 0.77, 0.74, scrambled 0.75, 0.76, 0.75.
 - Untrained wiring with a linear readout (`scripts/addition_reservoir.py`). The real-wiring arms finished (0.265, and 0.182 with biological strengths). The scrambled arm did not.
 
@@ -108,7 +109,7 @@ Not done:
 
 ## Known weak points
 
-1. Spectral radius. With the same scaling rule the real graph starts with a spectral radius of 1.80 and the three scrambles start at 1.00 (seed 11, measured 22 Nov 2026). After training on addition it is 1.86 to 1.97 for real wiring and 1.44 to 1.47 for the scrambles. A more active network may learn faster whatever its wiring. The one control aimed at this is unfinished, and what it logged does not show the real wiring ahead once the radius is matched. That control also multiplies every weight in the real graph by 0.56, which may slow learning for a reason other than wiring.
+1. Spectral radius. With the same scaling rule the real graph starts with a spectral radius of 1.80 and the three scrambles start at 1.00 (seed 11, measured 22 Nov 2026). After training on addition it is 1.86 to 1.97 for real wiring and 1.44 to 1.47 for the scrambles. A more active network may learn faster whatever its wiring. The one control aimed at this on the full graph does not show the real wiring ahead once the starting radius is matched: scaled down to the scrambles' radius it scores 0.235 to 0.273 on addition, below the scrambles (0.343 to 0.437). So the addition gap is not evidence that the wiring pattern helps. That control also multiplies every weight in the real graph by 0.56, which may slow learning for a reason other than wiring, and its runs were still improving at epoch 50. The mirror control (scrambles scaled up) has only been run on the 5-synapse graph. Typed decisions, fraud, the four-job model and Banking77 use the same unmatched scaling and have had no radius control.
 2. Run length. Many runs ended at their epoch limit while still improving (table below). On fraud the mean gap between real and scrambled shrank from 0.13 at 60 epochs to 0.08 once the runs stopped on their own. In the four-job model the real wiring was ahead on the validation measure (lower is better) at epoch 51 (0.377 against 0.420) and level at epoch 100 (0.364 against 0.367), and the scramble went on improving to 0.349 at epoch 147. The data can't yet separate "learns better" from "learns sooner".
 3. One scrambled graph. Typed decisions, fraud and the four-job model each rest on a single rewire.
 4. The four-job reversal. Scrambled wiring beat real wiring on fraud (0.824 against 0.711) and wine. It is one seed each, and the schedules differ: the real-wiring run stopped at epoch 51 under the shared recipe (learning rate 1e-3, patience 10) and was resumed twice at 3e-4, while the scramble ran 157 epochs at 1e-3.
@@ -122,6 +123,7 @@ Not done:
 |---|---|---|
 | Addition, real, 3 seeds | 50 | 50/50, 50/50, 50/50 |
 | Addition, scrambled, 3 rewires | 50 | 47/50, 50/50, 47/50 |
+| Addition, real scaled down, 3 seeds | 50 | 50/50, 50/50, 50/50 |
 | Typed decisions, real, 2 seeds | 100 | 100/100, 61/69 |
 | Typed decisions, scrambled | 100 | 28/36 |
 | Fraud, real, 2 seeds | 60, then resumed | 61/69, 62/70 |
@@ -200,7 +202,7 @@ scripts/addition_reservoir.py   untrained wiring with a linear readout
 PLAN.md               working log
 ```
 
-Not in the repository: `data/` (FlyWire files, datasets, cached embeddings), `results/` (one JSON per run), the checkpoints and the run logs.
+Not in the repository: `data/` (FlyWire files, datasets, cached embeddings), the `.ckpt.pt` checkpoints and the run logs. Per-run JSON and JSONL records live under `results/`.
 
 ## Sources
 
